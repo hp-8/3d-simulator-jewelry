@@ -15,7 +15,7 @@ export default function Ring({ map, ringColor, diamondColor, ...props }: RingPro
     <group {...props} dispose={null}>
       <mesh geometry={nodes.diamonds.geometry} material={nodes.diamonds.material} material-color={diamondColor}>
 
-        <MeshRefractionMaterial envMap={map} aberrationStrength={0.02} toneMapped={false} />
+        <MeshRefractionMaterial envMap={map} color={diamondColor} aberrationStrength={0.02} toneMapped={false} />
       </mesh>
 
       <mesh castShadow receiveShadow geometry={nodes.ring.geometry} material={materials.ring} material-color={ringColor} material-envMapIntensity={4} />

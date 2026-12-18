@@ -154,3 +154,13 @@
   }
 }
 
+
+/* Phones: the ring gets its own area above the controls, so dragging the
+   ring and swiping the rows never share the same touch surface. */
+@media (max-width: 759px) {
+  .simulator { display: flex; flex-direction: column; }
+  .sim-canvas { position: relative !important; inset: auto; flex: 1 1 auto; min-height: 0; height: auto !important; touch-action: none; }
+  .sim-panel { position: relative; flex: 0 0 auto; background: var(--color-bg-deep); border-top: 1px solid var(--color-border); padding-top: var(--space-md); }
+  .sim-scroll { touch-action: pan-x; overscroll-behavior-x: contain; }
+  .status-toast { bottom: auto; top: 5.5rem; }
+}
