@@ -22,12 +22,18 @@ function Choice({ name, options, value, onChange }: { name: string; options: Opt
 
 const times = (m: number) => `×${m < 1 ? m.toFixed(2) : m.toFixed(1)}`;
 
-export default function PriceCalculator() {
-  const [variety, setVariety] = useState(varieties[0]);
-  const [ct, setCt] = useState(1.5);
+interface Preset { variety: string; treatment: string; origin: string; carats: number; perCarat?: number }
+
+export default function PriceCalculator({ preset }: { preset?: Preset }) {
+  const start = varieties.find((v) => v.id === preset?.variety) ?? varieties[0];
+  const startT = start.treatments.find((t) => t.label === preset?.treatment) ?? start.treatments[0];
+  const startO = start.origins.find((o) => o.label === preset?.origin) ?? start.origins[0];
+  const [variety, setVariety] = useState(start);
+  const [ct, setCt] = useState(preset?.carats ?? 1.5);
   const [quality, setQuality] = useState(qualities[1]);
-  const [treatment, setTreatment] = useState(variety.treatments[0]);
-  const [origin, setOrigin] = useState(variety.origins[0]);
+  const [treatment, setTreatment] = useState(startT);
+  const [origin, setOrigin] = useState(startO);
+  const reset = () => { setCt(preset?.carats ?? 1.5); setQuality(qualities[1]); setTreatment(startT); setOrigin(startO); setHasReport(true); };
   const [hasReport, setHasReport] = useState(true);
 
   const pickVariety = (id: string) => {
@@ -37,24 +43,42 @@ export default function PriceCalculator() {
     setOrigin(v.origins[0]);
   };
 
-  const est = useMemo(() => estimate(variety, ct, quality, treatment, origin, hasReport), [variety, ct, quality, treatment, origin, hasReport]);
+  // Inside a stone page, every change is measured against that stone, so the
+  // calculator always agrees with the stone's own example price.
+  const anchored = !!preset?.perCarat;
+  const pc = preset?.carats ?? 1;
+  const base = anchored ? preset!.perCarat! : variety.base;
+  const rel = (now: number, was: number) => (anchored ? now / was : now);
 
   const factors = [
-    { label: `Size (${ct.toFixed(2)} ct)`, mult: sizeFactor(ct) },
+    { label: anchored ? `Size: ${ct.toFixed(2)} ct vs ${pc} ct` : `Size (${ct.toFixed(2)} ct)`, mult: rel(sizeFactor(ct), sizeFactor(pc)) },
     { label: `${quality.label} quality`, mult: quality.mult },
-    { label: treatment.label, mult: treatment.mult },
-    { label: `${origin.label} origin`, mult: origin.mult },
+    { label: treatment.label, mult: rel(treatment.mult, startT.mult) },
+    { label: `${origin.label} origin`, mult: rel(origin.mult, startO.mult) },
     { label: hasReport ? 'Lab report included' : 'No lab report', mult: hasReport ? 1 : NO_REPORT_FACTOR },
   ];
+  const est = useMemo(() => {
+    if (!anchored) return estimate(variety, ct, quality, treatment, origin, hasReport);
+    const perCarat = factors.reduce((acc, f) => acc * f.mult, base);
+    const total = perCarat * ct;
+    return { perCarat, total, low: total * 0.8, high: total * 1.2 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variety, ct, quality, treatment, origin, hasReport, anchored, base]);
 
   return (
     <section className="calc" id="calculator" aria-labelledby="calc-title">
-      <h2 id="calc-title">What would a stone like this cost?</h2>
-      <p className="example-flag">Example estimates for learning only. Not an offer, a quote or a valuation.</p>
+      <h2 id="calc-title">{preset ? 'What if this stone were different?' : 'What would a stone like this cost?'}</h2>
+      {preset && (
+        <p className="calc-intro">
+          The calculator starts from this stone. Change its size, treatment or origin and see how a similar {variety.name.toLowerCase()} would be priced.{' '}
+          <button type="button" className="calc-reset" onClick={reset}>Reset to this stone</button>
+        </p>
+      )}
+      <p className="example-flag">Example estimates for learning only. Not an offer, a quote or a valuation. Prices are not final and can vary with the individual stone, market conditions and exchange rates. Contact us for a confirmed quote.</p>
 
       <div className="calc-grid">
         <div className="calc-inputs">
-          <fieldset className="calc-field">
+          {!preset && <fieldset className="calc-field">
             <legend>Stone</legend>
             <div className="calc-pills">
               {varieties.map((v) => (
@@ -64,7 +88,7 @@ export default function PriceCalculator() {
                 </button>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
 
           <div className="calc-field">
             <label htmlFor="ct">Weight: <strong>{ct.toFixed(2)} ct</strong></label>
@@ -94,7 +118,7 @@ export default function PriceCalculator() {
 
           <p className="calc-label">What moved the price</p>
           <ul className="calc-factors">
-            <li><span>Starting point: good {variety.name.toLowerCase()}, 1 ct</span><span>{usd(variety.base)}/ct</span></li>
+            <li><span>{anchored ? 'Starting point: this stone' : `Starting point: good ${variety.name.toLowerCase()}, 1 ct`}</span><span>{usd(base)}/ct</span></li>
             {factors.map((f) => (
               <li key={f.label} className={f.mult > 1.001 ? 'up' : f.mult < 0.999 ? 'down' : ''}>
                 <span>{f.label}</span>
