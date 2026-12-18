@@ -9,7 +9,7 @@ interface ConfigurationState {
 
 const DEFAULT_CONFIG: Configuration = {
   ringColor: '#FFD700',
-  diamondColor: '#B1A296',
+  diamondColor: '#f3a98c', // padparadscha, the first stone in the collection
   ringStyle: DEFAULT_RING_STYLE,
 };
 

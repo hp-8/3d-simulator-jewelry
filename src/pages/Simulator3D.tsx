@@ -7,16 +7,14 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { RGBELoader } from 'three-stdlib';
 import '../styles/Simulator3D.css';
 import RingModel from '../components/ringModel';
-import { RING_STYLES, styleName } from '../ringStyles';
+import { RING_STYLES } from '../ringStyles';
 import {
   setRingColor,
   setDiamondColor,
   setRingStyle,
-  saveConfiguration,
-  applyConfiguration,
-  removeConfiguration,
 } from '../redux/reducers/configurationReducer';
 import { RootState } from '../redux/store';
+import { stones } from '../stones';
 
 const METALS = [
   { name: 'Gold', hex: '#FFD700' },
@@ -24,25 +22,20 @@ const METALS = [
   { name: 'Silver', hex: '#C0C0C0' },
 ];
 
-const GEMSTONES = [
-  { name: 'Topaz', hex: '#FFC87C' },
-  { name: 'Pink Sapphire', hex: '#FF007F' },
-  { name: 'Diamond', hex: '#B1A296' },
-  { name: 'Emerald', hex: '#50C878' },
-  { name: 'Ruby', hex: '#880800' },
-  { name: 'Amethyst', hex: '#5D478B' },
-];
-
-const labelFor = (list: { name: string; hex: string }[], hex: string) =>
-  list.find((i) => i.hex === hex)?.name ?? 'Custom';
+// The ring stones are the stones from the collection, so each links to its report.
+const GEMSTONES = stones.map((st) => ({ id: st.id, name: st.name.replace(' sapphire', ''), hex: st.visual.colour }));
 
 interface SimulatorProps {
   onBack?: () => void;
+  onStone?: (id: string) => void;
 }
 
-function Simulator3D({ onBack }: SimulatorProps) {
+// Phones are the main device: pull the camera back and lift the ring above the bottom panel.
+const isPhone = () => typeof window !== 'undefined' && window.innerWidth < 760;
+
+function Simulator3D({ onBack, onStone }: SimulatorProps) {
+  const phone = isPhone();
   const currentConfig = useSelector((state: RootState) => state.configurations.currentConfig);
-  const savedConfigurations = useSelector((state: RootState) => state.configurations.savedConfigurations);
   const dispatch = useDispatch();
 
   const [status, setStatus] = useState<string | null>(null);
@@ -58,13 +51,10 @@ function Simulator3D({ onBack }: SimulatorProps) {
     if (statusTimer.current) clearTimeout(statusTimer.current);
   }, []);
 
+  const activeStone = GEMSTONES.find((g) => g.hex.toLowerCase() === currentConfig.diamondColor.toLowerCase());
+
   const texture = useLoader(RGBELoader, '/env.hdr');
   texture.mapping = THREE.EquirectangularReflectionMapping;
-
-  const handleSave = () => {
-    dispatch(saveConfiguration());
-    flash('Configuration saved');
-  };
 
   const handleShare = async () => {
     const params = new URLSearchParams({
@@ -75,16 +65,16 @@ function Simulator3D({ onBack }: SimulatorProps) {
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     try {
       await navigator.clipboard.writeText(url);
-      flash('Share link copied to clipboard');
+      flash('Link copied');
     } catch {
-      flash('Copy failed — link is in the address bar');
+      flash('Copy the link from the address bar');
       window.history.replaceState(null, '', url);
     }
   };
 
   return (
     <div className="simulator">
-      <Canvas className="sim-canvas" shadows camera={{ position: [0, 0, 15], fov: 55, near: 1, far: 30 }}>
+      <Canvas className="sim-canvas" shadows camera={{ position: [0, 0, phone ? 21 : 15], fov: 55, near: 1, far: 40 }}>
         <color attach="background" args={['#0b0b0f']} />
         <ambientLight intensity={0.6} />
         <Environment map={texture} />
@@ -96,7 +86,7 @@ function Simulator3D({ onBack }: SimulatorProps) {
           rotation={[0.5, 0.5, 0]}
           polar={[-Infinity, Infinity]}
           azimuth={[-Infinity, Infinity]}>
-          <group position={[0, -3, 0]}>
+          <group position={[0, phone ? 0.5 : -3, 0]}>
             <RingModel
               style={currentConfig.ringStyle}
               map={texture}
@@ -115,97 +105,67 @@ function Simulator3D({ onBack }: SimulatorProps) {
 
       {/* top bar */}
       <header className="sim-bar">
-        <div className="sim-bar-left">
-          {onBack && (
-            <button className="ghost-btn" onClick={onBack}>
-              <span aria-hidden="true">←</span> Back
-            </button>
-          )}
-          <span className="brand sim-brand">AURUM</span>
-        </div>
-        <div className="sim-bar-right">
-          <button className="ghost-btn" onClick={handleSave}>Save</button>
-          <button className="solid-btn" onClick={handleShare}>Share design</button>
-        </div>
+        {onBack ? (
+          <button className="ghost-btn" onClick={onBack}><span aria-hidden="true">←</span> Back</button>
+        ) : <span />}
+        <button className="ghost-btn" onClick={handleShare}>Share</button>
       </header>
 
-      {/* control panel */}
-      <aside className="sim-panel">
-        <fieldset className="picker">
-          <legend>Setting</legend>
-          <p className="picker-value">{styleName(currentConfig.ringStyle)}</p>
-          <div className="style-options">
-            {RING_STYLES.map((s) => (
+      {/* controls: a bottom sheet on phones, a side panel on wide screens */}
+      <aside className="sim-panel" aria-label="Design your ring">
+        <div className="sim-row">
+          <span className="sim-row-label">Stone</span>
+          <div className="sim-scroll">
+            {GEMSTONES.map((g) => (
               <button
-                key={s.id}
-                type="button"
-                className={`style-btn ${currentConfig.ringStyle === s.id ? 'active' : ''}`}
-                aria-pressed={currentConfig.ringStyle === s.id}
-                onClick={() => dispatch(setRingStyle(s.id))}>
-                {s.name}
+                key={g.id}
+                className={`stone-pill ${g === activeStone ? 'on' : ''}`}
+                aria-pressed={g === activeStone}
+                onClick={() => dispatch(setDiamondColor(g.hex))}>
+                <span className="pill-dot" style={{ background: g.hex }} aria-hidden="true" />
+                {g.name}
               </button>
             ))}
           </div>
-        </fieldset>
+        </div>
 
-        <fieldset className="picker">
-          <legend>Metal</legend>
-          <p className="picker-value">{labelFor(METALS, currentConfig.ringColor)}</p>
-          <div className="chips">
+        <div className="sim-row">
+          <span className="sim-row-label">Metal</span>
+          <div className="sim-scroll">
             {METALS.map((m) => (
               <button
                 key={m.hex}
-                className={`chip ${currentConfig.ringColor === m.hex ? 'active' : ''}`}
-                style={{ '--chip': m.hex } as React.CSSProperties}
-                title={m.name}
-                aria-label={m.name}
+                className={`stone-pill ${currentConfig.ringColor === m.hex ? 'on' : ''}`}
                 aria-pressed={currentConfig.ringColor === m.hex}
-                onClick={() => dispatch(setRingColor(m.hex))}
-              />
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="picker">
-          <legend>Gemstone</legend>
-          <p className="picker-value">{labelFor(GEMSTONES, currentConfig.diamondColor)}</p>
-          <div className="chips">
-            {GEMSTONES.map((g) => (
-              <button
-                key={g.hex}
-                className={`chip ${currentConfig.diamondColor === g.hex ? 'active' : ''}`}
-                style={{ '--chip': g.hex } as React.CSSProperties}
-                title={g.name}
-                aria-label={g.name}
-                aria-pressed={currentConfig.diamondColor === g.hex}
-                onClick={() => dispatch(setDiamondColor(g.hex))}
-              />
-            ))}
-          </div>
-        </fieldset>
-      </aside>
-
-      <p className="sim-hint">Drag the ring to rotate</p>
-
-      {savedConfigurations.length > 0 && (
-        <div className="saved-strip">
-          <span className="saved-label">Saved</span>
-          {savedConfigurations.map((config, index) => (
-            <div className="saved-swatch" key={`${config.ringColor}-${config.diamondColor}-${index}`}>
-              <button
-                className="swatch-apply"
-                title="Apply this design"
-                aria-label="Apply saved design"
-                style={{ background: `linear-gradient(135deg, ${config.ringColor} 50%, ${config.diamondColor} 50%)` }}
-                onClick={() => dispatch(applyConfiguration(config))}
-              />
-              <button className="swatch-remove" title="Remove" aria-label="Remove saved design" onClick={() => dispatch(removeConfiguration(index))}>
-                ×
+                onClick={() => dispatch(setRingColor(m.hex))}>
+                <span className="pill-dot" style={{ background: m.hex }} aria-hidden="true" />
+                {m.name}
               </button>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      )}
+
+        <div className="sim-row">
+          <span className="sim-row-label">Setting</span>
+          <div className="sim-scroll">
+            {RING_STYLES.map((st) => (
+              <button
+                key={st.id}
+                className={`stone-pill ${currentConfig.ringStyle === st.id ? 'on' : ''}`}
+                aria-pressed={currentConfig.ringStyle === st.id}
+                onClick={() => dispatch(setRingStyle(st.id))}>
+                {st.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {activeStone && onStone && (
+          <button className="sim-report" onClick={() => onStone(activeStone.id)}>
+            Read the {activeStone.name.toLowerCase()} report <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </aside>
 
       {status && <div className="status-toast" role="status">{status}</div>}
     </div>

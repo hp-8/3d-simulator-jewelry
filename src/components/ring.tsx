@@ -4,7 +4,7 @@ import '../styles/Simulator3D.css';
 import { RingProps, GLTFResult } from '../types';
 
 export default function Ring({ map, ringColor, diamondColor, ...props }: RingProps) {
-  const { nodes, materials } = useGLTF('/ring-transformed.glb') as unknown as GLTFResult;
+  const { nodes, materials } = useGLTF('/ring-transformed.glb', '/draco/') as unknown as GLTFResult;
 
   useEffect(() => { 
     materials.ring.color.set(ringColor);
@@ -24,4 +24,4 @@ export default function Ring({ map, ringColor, diamondColor, ...props }: RingPro
   );
 }
 
-useGLTF.preload('/ring-transformed.glb');
+useGLTF.preload('/ring-transformed.glb', '/draco/');
