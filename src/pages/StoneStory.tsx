@@ -1,53 +1,59 @@
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useLoader } from '@react-three/fiber';
 import { Environment, OrbitControls } from '@react-three/drei';
 import { RGBELoader } from 'three-stdlib';
 import GemModel from '../components/GemModel';
-import { stone, FieldKey } from '../stones/padparadscha';
+import { stones, getStone } from '../stones';
+import type { Stone } from '../stones/types';
 import '../styles/StoneStory.css';
 
-function Scene({ focus, colour, heated }: { focus: FieldKey | null; colour: string; heated: boolean }) {
+function Scene(props: React.ComponentProps<typeof GemModel>) {
   const texture = useLoader(RGBELoader, '/env.hdr');
   texture.mapping = THREE.EquirectangularReflectionMapping;
   return (
     <>
       <ambientLight intensity={0.4} />
       <Environment map={texture} />
-      <GemModel focus={focus} colour={colour} heated={heated} />
+      <GemModel {...props} />
       <OrbitControls enablePan={false} enableZoom={false} />
     </>
   );
 }
 
-const fmt = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n: number, currency: string) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
 
-export default function StoneStory({ onBack }: { onBack: () => void }) {
-  const [focus, setFocus] = useState<FieldKey | null>(null);
-  const [mix, setMix] = useState(50); // 0 pink, 100 orange
-  const [heated, setHeated] = useState(false);
+function StonePage({ stone }: { stone: Stone }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const band = stone.visual.colourBand;
+  const treat = stone.visual.treatment;
+  const [mix, setMix] = useState(band?.start ?? 50);
+  const [showTreated, setShowTreated] = useState(treat?.stoneIsTreated ?? false);
 
-  const colour = useMemo(
-    () => '#' + new THREE.Color(stone.hue.pink).lerp(new THREE.Color(stone.hue.orange), mix / 100).getHexString(),
-    [mix]
-  );
-  const inBand = mix >= 30 && mix <= 70;
-  const active = stone.fields.find((f) => f.key === focus);
-  const carats = parseFloat(stone.fields[0].value);
-  const total = stone.price.examplePerCarat * carats;
+  const active = open === null ? null : stone.fields[open];
+  const colour = useMemo(() => {
+    if (!band || active?.tool !== 'colourBand') return stone.visual.colour;
+    return '#' + new THREE.Color(band.from).lerp(new THREE.Color(band.to), mix / 100).getHexString();
+  }, [band, active, mix, stone.visual.colour]);
+  const range = band?.ranges.find((r) => mix <= r.upTo) ?? band?.ranges[band.ranges.length - 1];
+  const total = stone.price ? stone.price.perCarat * stone.carats : 0;
 
   return (
-    <main className="story">
-      <header className="story-top">
-        <button className="story-back" onClick={onBack}>← Back</button>
-        <span className="story-tag">Sample stone · illustrative data</span>
-      </header>
-
+    <>
       <section className="story-hero">
         <div className="story-stage">
           <Canvas camera={{ position: [0, 1.2, 3.6], fov: 35 }} dpr={[1, 2]}>
             <Suspense fallback={null}>
-              <Scene focus={focus} colour={colour} heated={heated} />
+              <Scene
+                shape={stone.visual.shape}
+                aspect={stone.visual.aspect}
+                colour={colour}
+                tool={active?.tool ?? null}
+                treatment={treat}
+                showTreated={showTreated}
+                refCaratScale={stone.visual.refCaratScale}
+              />
             </Suspense>
           </Canvas>
           <p className="story-caption">
@@ -57,16 +63,21 @@ export default function StoneStory({ onBack }: { onBack: () => void }) {
 
         <div className="story-report">
           <h1>{stone.name}</h1>
-          <p className="story-sub">{stone.reportTitle} · {stone.reportNumber}</p>
-          <p className="story-disclaimer">{stone.reportNote}</p>
+          <p className="story-sub">{stone.report.title} · {stone.report.number}</p>
+          <p className="story-disclaimer">{stone.report.note}</p>
+          {stone.report.verifyUrl && (
+            <a className="story-verify" href={stone.report.verifyUrl} target="_blank" rel="noreferrer">
+              Verify this report with the lab ↗
+            </a>
+          )}
 
           <ol className="report-fields">
-            {stone.fields.map((f) => (
-              <li key={f.key}>
+            {stone.fields.map((f, i) => (
+              <li key={f.label}>
                 <button
-                  className={`report-row ${focus === f.key ? 'is-active' : ''}`}
-                  onClick={() => setFocus(focus === f.key ? null : f.key)}
-                  aria-expanded={focus === f.key}
+                  className={`report-row ${open === i ? 'is-active' : ''}`}
+                  onClick={() => setOpen(open === i ? null : i)}
+                  aria-expanded={open === i}
                 >
                   <span className="report-label">{f.label}</span>
                   <span className="report-value">{f.value}</span>
@@ -82,29 +93,36 @@ export default function StoneStory({ onBack }: { onBack: () => void }) {
                 <p>{active.plain}</p>
                 <p className="explain-why"><strong>Why it matters to the price.</strong> {active.why}</p>
 
-                {active.key === 'colour' && (
+                {active.tool === 'colourBand' && band && range && (
                   <div className="tool">
-                    <label htmlFor="hue">Move the colour and watch the name change</label>
-                    <input id="hue" type="range" min={0} max={100} value={mix} onChange={(e) => setMix(+e.target.value)} />
-                    <div className="hue-scale"><span>Pink sapphire</span><span>Padparadscha</span><span>Orange sapphire</span></div>
-                    <p className={`verdict ${inBand ? 'ok' : ''}`}>
-                      {inBand ? 'Inside the padparadscha band.' : mix < 30 ? 'Too pink. This would be sold as pink sapphire.' : 'Too orange. This would be sold as orange sapphire.'}
-                    </p>
+                    <label htmlFor="hue">{band.prompt}</label>
+                    <input
+                      id="hue"
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={mix}
+                      onChange={(e) => setMix(+e.target.value)}
+                      style={{ background: `linear-gradient(90deg, ${band.from}, ${band.to})` }}
+                    />
+                    <div className="hue-scale">{band.ranges.map((r) => <span key={r.label}>{r.label}</span>)}</div>
+                    <p className={`verdict ${range.isThisStone ? 'ok' : ''}`}>{range.verdict}</p>
                   </div>
                 )}
-                {active.key === 'treatment' && (
+                {active.tool === 'treatment' && treat && (
                   <div className="tool">
                     <div className="toggle" role="group" aria-label="Treatment">
-                      <button className={!heated ? 'on' : ''} onClick={() => setHeated(false)}>Unheated</button>
-                      <button className={heated ? 'on' : ''} onClick={() => setHeated(true)}>Heated</button>
+                      <button className={!showTreated ? 'on' : ''} onClick={() => setShowTreated(false)}>{treat.untreatedLabel}</button>
+                      <button className={showTreated ? 'on' : ''} onClick={() => setShowTreated(true)}>{treat.treatedLabel}</button>
                     </div>
+                    <p className="tool-note">{treat.note}</p>
                     <p className="tool-note">
-                      Fine needles called silk survive in unheated stones. Heating dissolves most of them, which is one way labs tell the difference.
+                      This stone: <strong>{treat.stoneIsTreated ? treat.treatedLabel : treat.untreatedLabel}</strong>.
                     </p>
                   </div>
                 )}
-                {active.key === 'weight' && (
-                  <p className="tool-note">The gold outline shows a typical 1 ct oval for comparison.</p>
+                {active.tool === 'size' && stone.visual.refCaratScale && (
+                  <p className="tool-note">The gold outline shows a typical 1 ct stone of the same shape for comparison.</p>
                 )}
               </>
             ) : (
@@ -114,28 +132,34 @@ export default function StoneStory({ onBack }: { onBack: () => void }) {
         </div>
       </section>
 
-      <section className="story-band">
-        <h2>Where the money goes</h2>
-        <p className="example-flag">Example prices for illustration only. Not an offer or a valuation.</p>
-        <p className="price-total">
-          Example: {fmt(stone.price.examplePerCarat)} per carat × {carats} ct = <strong>{fmt(total)}</strong>
-        </p>
-        <div className="price-bar" aria-hidden="true">
-          {stone.price.drivers.map((d, i) => (
-            <span key={d.label} style={{ flexGrow: d.share }} className={`seg seg-${i}`} />
-          ))}
-        </div>
-        <ul className="price-list">
-          {stone.price.drivers.map((d, i) => (
-            <li key={d.label}>
-              <span className={`dot seg-${i}`} aria-hidden="true" />
-              <span className="pl-label">{d.label}</span>
-              <span className="pl-amt">{fmt((total * d.share) / 100)} <em>({d.share}%)</em></span>
-              <span className="pl-note">{d.note}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {stone.price && (
+        <section className="story-band">
+          <h2>Where the money goes</h2>
+          {stone.price.isExample && (
+            <p className="example-flag">Example prices for illustration only. Not an offer or a valuation.</p>
+          )}
+          <p className="price-total">
+            {stone.price.isExample ? 'Example: ' : ''}
+            {money(stone.price.perCarat, stone.price.currency)} per carat × {stone.carats} ct ={' '}
+            <strong>{money(total, stone.price.currency)}</strong>
+          </p>
+          <div className="price-bar" aria-hidden="true">
+            {stone.price.drivers.map((d, i) => (
+              <span key={d.label} style={{ flexGrow: d.share }} className={`seg seg-${i % 5}`} />
+            ))}
+          </div>
+          <ul className="price-list">
+            {stone.price.drivers.map((d, i) => (
+              <li key={d.label}>
+                <span className={`dot seg-${i % 5}`} aria-hidden="true" />
+                <span className="pl-label">{d.label}</span>
+                <span className="pl-amt">{money((total * d.share) / 100, stone.price!.currency)} <em>({d.share}%)</em></span>
+                <span className="pl-note">{d.note}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="story-band">
         <h2>The story of this stone</h2>
@@ -152,6 +176,54 @@ export default function StoneStory({ onBack }: { onBack: () => void }) {
           ))}
         </ol>
       </section>
+    </>
+  );
+}
+
+function Collection({ onPick }: { onPick: (id: string) => void }) {
+  return (
+    <section className="collection">
+      <h1>Read the stone, not just the price</h1>
+      <p className="story-sub">Pick a stone to see its report explained line by line.</p>
+      <ul className="collection-grid">
+        {stones.map((s) => (
+          <li key={s.id}>
+            <button className="stone-card" onClick={() => onPick(s.id)}>
+              <span className="stone-swatch" style={{ background: s.visual.colour }} aria-hidden="true" />
+              <span className="stone-name">{s.name}</span>
+              <span className="stone-meta">{s.carats} ct · {s.fields.find((f) => /origin/i.test(f.label))?.value ?? ''}</span>
+              {s.isSample && <span className="stone-sample">Sample</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function StoneStory({ onBack }: { onBack: () => void }) {
+  const [id, setId] = useState(() => new URLSearchParams(window.location.search).get('id'));
+  const stone = getStone(id);
+
+  // Keep the URL shareable: ?view=stone&id=...
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    p.set('view', 'stone');
+    if (stone) p.set('id', stone.id);
+    else p.delete('id');
+    window.history.replaceState(null, '', `?${p.toString()}`);
+    window.scrollTo(0, 0);
+  }, [stone]);
+
+  return (
+    <main className="story">
+      <header className="story-top">
+        <button className="story-back" onClick={stone ? () => setId(null) : onBack}>
+          ← {stone ? 'All stones' : 'Back'}
+        </button>
+        {stone?.isSample && <span className="story-tag">Sample stone · illustrative data</span>}
+      </header>
+      {stone ? <StonePage key={stone.id} stone={stone} /> : <Collection onPick={setId} />}
     </main>
   );
 }
