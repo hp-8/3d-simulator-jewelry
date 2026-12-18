@@ -74,19 +74,19 @@ function Simulator3D({ onBack, onStone }: SimulatorProps) {
 
   return (
     <div className="simulator">
-      <Canvas className="sim-canvas" shadows camera={{ position: [0, 0, phone ? 21 : 15], fov: 55, near: 1, far: 40 }}>
+      <Canvas className="sim-canvas" shadows camera={{ position: [0, 0, phone ? 14 : 15], fov: 55, near: 1, far: 40 }}>
         <color attach="background" args={['#0b0b0f']} />
         <ambientLight intensity={0.6} />
         <Environment map={texture} />
         <PresentationControls
           global
           config={{ mass: 1, tension: 250, friction: 20 }}
-          snap={false}
+          snap={phone}
           zoom={1.25}
           rotation={[0.5, 0.5, 0]}
-          polar={[-Infinity, Infinity]}
+          polar={phone ? [-0.35, 0.35] : [-Infinity, Infinity]}
           azimuth={[-Infinity, Infinity]}>
-          <group position={[0, phone ? 0.5 : -3, 0]}>
+          <group position={[0, phone ? -4 : -3, 0]}>
             <RingModel
               style={currentConfig.ringStyle}
               map={texture}
