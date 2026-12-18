@@ -50,7 +50,7 @@ export default function PriceCalculator() {
   return (
     <section className="calc" id="calculator" aria-labelledby="calc-title">
       <h2 id="calc-title">What would a stone like this cost?</h2>
-      <p className="example-flag">Example estimates for learning only. Not an offer, a quote or a valuation.</p>
+      <p className="example-flag">Example estimates for learning only. Not an offer, a quote or a valuation. Prices are not final and can vary with the individual stone, market conditions and exchange rates. Contact us for a confirmed quote.</p>
 
       <div className="calc-grid">
         <div className="calc-inputs">

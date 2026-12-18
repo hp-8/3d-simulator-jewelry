@@ -138,7 +138,7 @@ function StonePage({ stone }: { stone: Stone }) {
           <h2>Where the money goes</h2>
           <p className="price-total">Curious how size, treatment or origin would change this? Go back to all stones and use the price calculator.</p>
           {stone.price.isExample && (
-            <p className="example-flag">Example prices for illustration only. Not an offer or a valuation.</p>
+            <p className="example-flag">Example prices for illustration only. Not an offer or a valuation. Prices are not final and can vary with the individual stone, market conditions and exchange rates. Contact us for a confirmed quote.</p>
           )}
           <p className="price-total">
             {stone.price.isExample ? 'Example: ' : ''}
