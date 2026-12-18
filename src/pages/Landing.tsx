@@ -5,9 +5,10 @@ const LandingRing = lazy(() => import('../components/LandingRing'));
 
 interface LandingProps {
   onEnter: () => void;
+  onStone: () => void;
 }
 
-export default function Landing({ onEnter }: LandingProps) {
+export default function Landing({ onEnter, onStone }: LandingProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -48,6 +49,7 @@ export default function Landing({ onEnter }: LandingProps) {
             Start designing
             <span className="cta-arrow" aria-hidden="true">→</span>
           </button>
+          <button className="brand-enter" onClick={onStone}>Read a stone’s report</button>
           <p className="landing-meta">6 settings · 3 metals · 6 gemstones</p>
         </div>
       </section>
