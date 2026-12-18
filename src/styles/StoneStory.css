@@ -220,3 +220,36 @@
   .story-stage { height: 46vh; min-height: 300px; }
   .story-panel [role='tabpanel'] { overflow: visible; }
 }
+
+/* ---- phones ---- */
+.story-back, .story-tag { white-space: nowrap; }
+@media (max-width: 620px) {
+  .story { padding: var(--space-md) var(--space-md) var(--space-xl); }
+  .tag-long { display: none; }
+  .story-hero { margin-top: var(--space-sm); gap: var(--space-md); }
+  .story-stage { height: 34vh; min-height: 240px; }
+  .story-caption { bottom: 0; }
+  .story-panel h1 { font-size: 2rem; }
+  /* tabs stay reachable while reading */
+  .tabs { position: sticky; top: 0; z-index: 5; margin: var(--space-md) calc(var(--space-md) * -1) var(--space-sm); padding: var(--space-sm) var(--space-md) 0; background: color-mix(in oklch, var(--color-bg-deep) 88%, transparent); backdrop-filter: var(--blur-panel); -webkit-backdrop-filter: var(--blur-panel); }
+  .tabs button { padding-bottom: 0.6rem; }
+  .report-row { gap: var(--space-sm); }
+  .report-label { flex: 0 0 40%; }
+  .tool input[type='range'] { height: 14px; }
+  .calc-row { grid-template-columns: 1fr; gap: 0.35rem; padding: 0.6rem 0; }
+  .calc-compact .calc-pills button { padding: 0.45rem 0.85rem; font-size: var(--text-sm); }
+
+  /* collection: compact horizontal rows instead of tall tiles */
+  .collection { margin-top: var(--space-lg); }
+  .collection h1 { font-size: 2.25rem; }
+  .collection-lede { font-size: var(--text-base); }
+  .collection-grid { margin-top: var(--space-xl); }
+  .stone-card { min-height: 0; grid-template-columns: 4.5rem 1fr auto; grid-template-rows: auto; align-items: center; gap: var(--space-md); padding: var(--space-md); }
+  .card-index { display: none; }
+  .card-gem { width: 4.5rem; }
+  .card-name { font-size: var(--text-lg); }
+  .card-specs { flex-direction: column; gap: 0.1rem; font-size: var(--text-xs); }
+  .card-specs span + span::before { content: none; }
+  .card-cta { font-size: 0; opacity: 1; transform: none; }
+  .card-cta span { font-size: var(--text-lg); }
+}

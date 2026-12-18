@@ -229,7 +229,7 @@ export default function StoneStory({ onBack }: { onBack: () => void }) {
         <button className="story-back" onClick={stone ? () => setId(null) : onBack}>
           ← {stone ? 'All stones' : 'Back'}
         </button>
-        {stone?.isSample && <span className="story-tag">Sample stone · illustrative data</span>}
+        {stone?.isSample && <span className="story-tag">Sample<span className="tag-long"> stone · illustrative data</span></span>}
       </header>
       {stone ? <StonePage key={stone.id} stone={stone} /> : <Collection onPick={setId} />}
     </main>
