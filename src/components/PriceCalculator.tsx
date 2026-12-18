@@ -20,6 +20,21 @@ function Choice({ name, options, value, onChange }: { name: string; options: Opt
   );
 }
 
+function Row({ name, options, value, onChange }: { name: string; options: Option[]; value: Option; onChange: (o: Option) => void }) {
+  return (
+    <div className="calc-row" role="group" aria-label={name}>
+      <span className="calc-row-label">{name}</span>
+      <div className="calc-pills">
+        {options.map((o) => (
+          <button key={o.label} type="button" title={o.note} className={o === value ? 'on' : ''} aria-pressed={o === value} onClick={() => onChange(o)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const times = (m: number) => `×${m < 1 ? m.toFixed(2) : m.toFixed(1)}`;
 
 interface Preset { variety: string; treatment: string; origin: string; carats: number; perCarat?: number }
@@ -64,6 +79,53 @@ export default function PriceCalculator({ preset }: { preset?: Preset }) {
     return { perCarat, total, low: total * 0.8, high: total * 1.2 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variety, ct, quality, treatment, origin, hasReport, anchored, base]);
+
+  const changed = factors.filter((f) => Math.abs(f.mult - 1) > 0.001);
+
+  // Compact layout used inside a stone page
+  if (preset) {
+    return (
+      <section className="calc calc-compact" aria-labelledby="calc-title">
+        <div className="calc-head">
+          <h3 id="calc-title">What if it were different?</h3>
+          {changed.length > 0 && <button type="button" className="calc-reset" onClick={reset}>Reset</button>}
+        </div>
+        <div className="calc-result" aria-live="polite">
+          <span className="calc-swatch" style={{ background: variety.colour }} aria-hidden="true" />
+          <p className="calc-range">{usd(est.low)} to {usd(est.high)}</p>
+          <p className="calc-per">about {usd(est.perCarat)} per carat</p>
+          {changed.length > 0 ? (
+            <ul className="calc-factors">
+              {changed.map((f) => (
+                <li key={f.label} className={f.mult > 1 ? 'up' : 'down'}><span>{f.label}</span><span>{times(f.mult)}</span></li>
+              ))}
+            </ul>
+          ) : (
+            <p className="calc-hint">Change anything below to see what it does to the price.</p>
+          )}
+        </div>
+
+        <div className="calc-row">
+          <label htmlFor="ct">Weight</label>
+          <div className="calc-ct">
+            <input id="ct" type="range" min={0.5} max={8} step={0.05} value={ct} onChange={(e) => setCt(+e.target.value)} />
+            <output htmlFor="ct">{ct.toFixed(2)} ct</output>
+          </div>
+        </div>
+        <Row name="Quality" options={qualities} value={quality} onChange={setQuality} />
+        <Row name="Treatment" options={variety.treatments} value={treatment} onChange={setTreatment} />
+        <Row name="Origin" options={variety.origins} value={origin} onChange={setOrigin} />
+        <div className="calc-row">
+          <span className="calc-row-label">Lab report</span>
+          <div className="calc-pills">
+            <button type="button" className={hasReport ? 'on' : ''} aria-pressed={hasReport} onClick={() => setHasReport(true)}>With</button>
+            <button type="button" className={!hasReport ? 'on' : ''} aria-pressed={!hasReport} onClick={() => setHasReport(false)}>Without</button>
+          </div>
+        </div>
+        {treatment.mult < 0.5 && <p className="calc-warn">{treatment.note}</p>}
+      </section>
+    );
+  }
 
   return (
     <section className="calc" id="calculator" aria-labelledby="calc-title">

@@ -40,150 +40,133 @@ function StonePage({ stone }: { stone: Stone }) {
   const range = band?.ranges.find((r) => mix <= r.upTo) ?? band?.ranges[band.ranges.length - 1];
   const total = stone.price ? stone.price.perCarat * stone.carats : 0;
 
+  const [tab, setTab] = useState<'report' | 'price' | 'story'>('report');
+  const tabs = [
+    { id: 'report' as const, label: 'Report' },
+    ...(stone.price ? [{ id: 'price' as const, label: 'Price' }] : []),
+    { id: 'story' as const, label: 'Story' },
+  ];
+
   return (
-    <>
-      <section className="story-hero">
-        <div className="story-stage">
-          <Canvas camera={{ position: [0, 1.2, 3.6], fov: 35 }} dpr={[1, 2]}>
-            <Suspense fallback={null}>
-              <Scene
-                shape={stone.visual.shape}
-                aspect={stone.visual.aspect}
-                colour={colour}
-                tool={active?.tool ?? null}
-                treatment={treat}
-                showTreated={showTreated}
-                refCaratScale={stone.visual.refCaratScale}
-              />
-            </Suspense>
-          </Canvas>
-          <p className="story-caption">
-            A rendering to explain the report, not a photo of a stone. Real stones ship with macro video.
-          </p>
-        </div>
+    <section className="story-hero">
+      <div className="story-stage">
+        <Canvas camera={{ position: [0, 1.4, 4.6], fov: 35 }} dpr={[1, 2]}>
+          <Suspense fallback={null}>
+            <Scene
+              shape={stone.visual.shape}
+              aspect={stone.visual.aspect}
+              colour={colour}
+              tool={tab === 'report' ? active?.tool ?? null : null}
+              treatment={treat}
+              showTreated={showTreated}
+              refCaratScale={stone.visual.refCaratScale}
+            />
+          </Suspense>
+        </Canvas>
+        <p className="story-caption">A rendering, not a photo. Real stones ship with macro video.</p>
+      </div>
 
-        <div className="story-report">
-          <h1>{stone.name}</h1>
-          <p className="story-sub">{stone.report.title} · {stone.report.number}</p>
-          <p className="story-disclaimer">{stone.report.note}</p>
+      <div className="story-panel">
+        <h1>{stone.name}</h1>
+        <p className="story-sub">
+          {stone.carats.toFixed(2)} ct · {stone.report.number}
           {stone.report.verifyUrl && (
-            <a className="story-verify" href={stone.report.verifyUrl} target="_blank" rel="noreferrer">
-              Verify this report with the lab ↗
-            </a>
+            <> · <a href={stone.report.verifyUrl} target="_blank" rel="noreferrer">Verify with the lab ↗</a></>
           )}
+        </p>
 
-          <ol className="report-fields">
-            {stone.fields.map((f, i) => (
-              <li key={f.label}>
-                <button
-                  className={`report-row ${open === i ? 'is-active' : ''}`}
-                  onClick={() => setOpen(open === i ? null : i)}
-                  aria-expanded={open === i}
-                >
-                  <span className="report-label">{f.label}</span>
-                  <span className="report-value">{f.value}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-
-          <div className="explain" aria-live="polite">
-            {active ? (
-              <>
-                <h2>{active.label}</h2>
-                <p>{active.plain}</p>
-                <p className="explain-why"><strong>Why it matters to the price.</strong> {active.why}</p>
-
-                {active.tool === 'colourBand' && band && range && (
-                  <div className="tool">
-                    <label htmlFor="hue">{band.prompt}</label>
-                    <input
-                      id="hue"
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={mix}
-                      onChange={(e) => setMix(+e.target.value)}
-                      style={{ background: `linear-gradient(90deg, ${band.from}, ${band.to})` }}
-                    />
-                    <div className="hue-scale">{band.ranges.map((r) => <span key={r.label}>{r.label}</span>)}</div>
-                    <p className={`verdict ${range.isThisStone ? 'ok' : ''}`}>{range.verdict}</p>
-                  </div>
-                )}
-                {active.tool === 'treatment' && treat && (
-                  <div className="tool">
-                    <div className="toggle" role="group" aria-label="Treatment">
-                      <button className={!showTreated ? 'on' : ''} onClick={() => setShowTreated(false)}>{treat.untreatedLabel}</button>
-                      <button className={showTreated ? 'on' : ''} onClick={() => setShowTreated(true)}>{treat.treatedLabel}</button>
-                    </div>
-                    <p className="tool-note">{treat.note}</p>
-                    <p className="tool-note">
-                      This stone: <strong>{treat.stoneIsTreated ? treat.treatedLabel : treat.untreatedLabel}</strong>.
-                    </p>
-                  </div>
-                )}
-                {active.tool === 'size' && stone.visual.refCaratScale && (
-                  <p className="tool-note">The gold outline shows a typical 1 ct stone of the same shape for comparison.</p>
-                )}
-              </>
-            ) : (
-              <p className="explain-empty">Tap any line of the report to see what it means and what you are paying for.</p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {stone.price && (
-        <section className="story-band">
-          <h2>Where the money goes</h2>
-          {stone.price.isExample && (
-            <p className="example-flag">Example prices for illustration only. Not an offer or a valuation. Prices are not final and can vary with the individual stone, market conditions and exchange rates. Contact us for a confirmed quote.</p>
-          )}
-          <p className="price-total">
-            {stone.price.isExample ? 'Example: ' : ''}
-            {money(stone.price.perCarat, stone.price.currency)} per carat × {stone.carats} ct ={' '}
-            <strong>{money(total, stone.price.currency)}</strong>
-          </p>
-          <div className="price-bar" aria-hidden="true">
-            {stone.price.drivers.map((d, i) => (
-              <span key={d.label} style={{ flexGrow: d.share }} className={`seg seg-${i % 5}`} />
-            ))}
-          </div>
-          <ul className="price-list">
-            {stone.price.drivers.map((d, i) => (
-              <li key={d.label}>
-                <span className={`dot seg-${i % 5}`} aria-hidden="true" />
-                <span className="pl-label">{d.label}</span>
-                <span className="pl-amt">{money((total * d.share) / 100, stone.price!.currency)} <em>({d.share}%)</em></span>
-                <span className="pl-note">{d.note}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {stone.calc && (
-        <div className="story-band story-band-wide">
-          <PriceCalculator preset={{ ...stone.calc, carats: stone.carats, perCarat: stone.price?.perCarat }} />
-        </div>
-      )}
-
-      <section className="story-band">
-        <h2>The story of this stone</h2>
-        <ol className="timeline">
-          {stone.story.map((s) => (
-            <li key={s.stage}>
-              <span className="tl-stage">{s.stage}</span>
-              <span className="tl-place">{s.place}</span>
-              <span className="tl-detail">{s.detail}</span>
-              <span className={`tl-proof ${s.documented ? 'yes' : ''}`}>
-                {s.documented ? 'Documented' : 'Seller\u2019s account, not independently documented'}
-              </span>
-            </li>
+        <div className="tabs" role="tablist" aria-label="Stone details">
+          {tabs.map((t) => (
+            <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
           ))}
-        </ol>
-      </section>
-    </>
+        </div>
+
+        {tab === 'report' && (
+          <div role="tabpanel" id="panel-report" aria-labelledby="tab-report">
+            <p className="story-disclaimer">{stone.report.note} Tap a line to see what it means.</p>
+            <ol className="report-fields">
+              {stone.fields.map((f, i) => (
+                <li key={f.label}>
+                  <button className={`report-row ${open === i ? 'is-active' : ''}`} onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+                    <span className="report-label">{f.label}</span>
+                    <span className="report-value">{f.value}</span>
+                  </button>
+                  {open === i && (
+                    <div className="explain">
+                      <p>{f.plain}</p>
+                      <p className="explain-why"><strong>Price impact.</strong> {f.why}</p>
+                      {f.tool === 'colourBand' && band && range && (
+                        <div className="tool">
+                          <label htmlFor="hue" className="sr-only">{band.prompt}</label>
+                          <input id="hue" type="range" min={0} max={100} value={mix} onChange={(e) => setMix(+e.target.value)} style={{ background: `linear-gradient(90deg, ${band.from}, ${band.to})` }} />
+                          <div className="hue-scale">{band.ranges.map((r) => <span key={r.label}>{r.label}</span>)}</div>
+                          <p className={`verdict ${range.isThisStone ? 'ok' : ''}`}>{range.verdict}</p>
+                        </div>
+                      )}
+                      {f.tool === 'treatment' && treat && (
+                        <div className="tool tool-inline">
+                          <div className="toggle" role="group" aria-label="Treatment">
+                            <button className={!showTreated ? 'on' : ''} onClick={() => setShowTreated(false)}>{treat.untreatedLabel}</button>
+                            <button className={showTreated ? 'on' : ''} onClick={() => setShowTreated(true)}>{treat.treatedLabel}</button>
+                          </div>
+                          <p className="tool-note">{treat.note}</p>
+                        </div>
+                      )}
+                      {f.tool === 'size' && stone.visual.refCaratScale && (
+                        <p className="tool-note">Gold outline: a typical 1 ct stone.</p>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {tab === 'price' && stone.price && (
+          <div role="tabpanel" id="panel-price" aria-labelledby="tab-price">
+            {stone.price.isExample && (
+              <p className="example-flag">Example prices only. Not final: they vary by stone, market and exchange rate.</p>
+            )}
+            <p className="price-total">
+              {money(stone.price.perCarat, stone.price.currency)}/ct × {stone.carats} ct ={' '}
+              <strong>{money(total, stone.price.currency)}</strong>
+            </p>
+            <div className="price-bar" aria-hidden="true">
+              {stone.price.drivers.map((d, i) => (
+                <span key={d.label} style={{ flexGrow: d.share }} className={`seg seg-${i % 5}`} />
+              ))}
+            </div>
+            <ul className="price-list">
+              {stone.price.drivers.map((d, i) => (
+                <li key={d.label} title={d.note}>
+                  <span className={`dot seg-${i % 5}`} aria-hidden="true" />
+                  <span className="pl-label">{d.label}</span>
+                  <span className="pl-amt">{money((total * d.share) / 100, stone.price!.currency)}</span>
+                </li>
+              ))}
+            </ul>
+            {stone.calc && <PriceCalculator preset={{ ...stone.calc, carats: stone.carats, perCarat: stone.price.perCarat }} />}
+          </div>
+        )}
+
+        {tab === 'story' && (
+          <div role="tabpanel" id="panel-story" aria-labelledby="tab-story">
+            <ol className="timeline">
+              {stone.story.map((s) => (
+                <li key={s.stage} className={s.documented ? 'yes' : ''}>
+                  <span className="tl-stage">{s.stage} <span className="tl-place">{s.place}</span></span>
+                  <span className="tl-detail">{s.detail}</span>
+                  <span className="tl-proof">{s.documented ? 'Documented' : 'Seller’s account only'}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -246,7 +229,7 @@ export default function StoneStory({ onBack }: { onBack: () => void }) {
         <button className="story-back" onClick={stone ? () => setId(null) : onBack}>
           ← {stone ? 'All stones' : 'Back'}
         </button>
-        {stone?.isSample && <span className="story-tag">Sample stone · illustrative data</span>}
+        {stone?.isSample && <span className="story-tag">Sample<span className="tag-long"> stone · illustrative data</span></span>}
       </header>
       {stone ? <StonePage key={stone.id} stone={stone} /> : <Collection onPick={setId} />}
     </main>
