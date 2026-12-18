@@ -4,6 +4,7 @@ import { Canvas, useLoader } from '@react-three/fiber';
 import { Environment, OrbitControls } from '@react-three/drei';
 import { RGBELoader } from 'three-stdlib';
 import GemModel from '../components/GemModel';
+import PriceCalculator from '../components/PriceCalculator';
 import { stones, getStone } from '../stones';
 import type { Stone } from '../stones/types';
 import '../styles/StoneStory.css';
@@ -135,6 +136,7 @@ function StonePage({ stone }: { stone: Stone }) {
       {stone.price && (
         <section className="story-band">
           <h2>Where the money goes</h2>
+          <p className="price-total">Curious how size, treatment or origin would change this? Go back to all stones and use the price calculator.</p>
           {stone.price.isExample && (
             <p className="example-flag">Example prices for illustration only. Not an offer or a valuation.</p>
           )}
@@ -184,7 +186,9 @@ function Collection({ onPick }: { onPick: (id: string) => void }) {
   return (
     <section className="collection">
       <h1>Read the stone, not just the price</h1>
-      <p className="story-sub">Pick a stone to see its report explained line by line.</p>
+      <p className="story-sub">
+        Pick a stone to see its report explained line by line, or <a href="#calculator">try the price calculator</a>.
+      </p>
       <ul className="collection-grid">
         {stones.map((s) => (
           <li key={s.id}>
@@ -197,6 +201,7 @@ function Collection({ onPick }: { onPick: (id: string) => void }) {
           </li>
         ))}
       </ul>
+      <PriceCalculator />
     </section>
   );
 }
