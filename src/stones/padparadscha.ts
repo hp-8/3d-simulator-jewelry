@@ -50,6 +50,7 @@ const padparadscha: Stone = {
     { stage: 'Graded', place: 'Independent laboratory', detail: 'Species, treatment and origin tested.', documented: true },
     { stage: 'Offered', place: 'To you', detail: 'Report, video and this page travel with the stone.', documented: true },
   ],
+  calc: { variety: 'padparadscha', treatment: 'Unheated', origin: 'Sri Lanka' },
   price: {
     perCarat: 9500,
     currency: 'USD',

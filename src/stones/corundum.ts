@@ -23,6 +23,7 @@ interface CorundumInput {
   originWhy: string;
   story: StoryStep[];
   perCarat: number;
+  calcVariety: string;
   drivers: PriceDriver[];
 }
 
@@ -61,6 +62,7 @@ export function corundum(s: CorundumInput): Stone {
       { label: 'Geographic origin', value: s.origin, tool: 'inclusions', plain: 'The lab\u2019s opinion of where it was mined, based on inclusions and chemistry.', why: s.originWhy },
     ],
     story: s.story,
+    calc: { variety: s.calcVariety, treatment: s.heated ? 'Heated' : 'Unheated', origin: s.origin },
     price: { perCarat: s.perCarat, currency: 'USD', isExample: true, drivers: s.drivers },
   };
 }

@@ -60,5 +60,7 @@ export interface Stone {
   };
   fields: ReportField[];
   story: StoryStep[];
+  // Presets for this stone's price calculator. Labels must match options in ./pricing.ts.
+  calc?: { variety: string; treatment: string; origin: string };
   price?: { perCarat: number; currency: string; isExample: boolean; drivers: PriceDriver[] };
 }

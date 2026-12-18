@@ -37,6 +37,7 @@ export const ruby = corundum({
     graded, offered,
   ],
   perCarat: 4800,
+  calcVariety: 'ruby',
   drivers: [
     { label: 'Base: natural corundum of this size', share: 35, note: 'A clean commercial red corundum.' },
     { label: 'Ruby colour', share: 40, note: 'The premium for a saturated, even red.' },
@@ -78,6 +79,7 @@ export const blueSapphire = corundum({
     graded, offered,
   ],
   perCarat: 3200,
+  calcVariety: 'blue',
   drivers: [
     { label: 'Base: natural blue sapphire of this size', share: 45, note: 'A heated, clean blue over 3 ct.' },
     { label: 'Vivid tone', share: 30, note: 'Paid for landing in the vivid middle.' },
@@ -119,6 +121,7 @@ export const pinkSapphire = corundum({
     graded, offered,
   ],
   perCarat: 2100,
+  calcVariety: 'pink',
   drivers: [
     { label: 'Base: natural pink sapphire of this size', share: 50, note: 'A clean pink over 1 ct.' },
     { label: 'Saturation', share: 20, note: 'Hot pink rather than pastel.' },
@@ -160,6 +163,7 @@ export const greenSapphire = corundum({
     graded, offered,
   ],
   perCarat: 900,
+  calcVariety: 'green',
   drivers: [
     { label: 'Base: natural green sapphire of this size', share: 60, note: 'A clean green over 2 ct.' },
     { label: 'Clean green colour', share: 15, note: 'No olive or grey.' },

@@ -136,7 +136,6 @@ function StonePage({ stone }: { stone: Stone }) {
       {stone.price && (
         <section className="story-band">
           <h2>Where the money goes</h2>
-          <p className="price-total">Curious how size, treatment or origin would change this? Go back to all stones and use the price calculator.</p>
           {stone.price.isExample && (
             <p className="example-flag">Example prices for illustration only. Not an offer or a valuation. Prices are not final and can vary with the individual stone, market conditions and exchange rates. Contact us for a confirmed quote.</p>
           )}
@@ -163,6 +162,12 @@ function StonePage({ stone }: { stone: Stone }) {
         </section>
       )}
 
+      {stone.calc && (
+        <div className="story-band story-band-wide">
+          <PriceCalculator preset={{ ...stone.calc, carats: stone.carats, perCarat: stone.price?.perCarat }} />
+        </div>
+      )}
+
       <section className="story-band">
         <h2>The story of this stone</h2>
         <ol className="timeline">
@@ -182,26 +187,41 @@ function StonePage({ stone }: { stone: Stone }) {
   );
 }
 
+const fieldValue = (s: Stone, re: RegExp) => s.fields.find((f) => re.test(f.label))?.value ?? '';
+
 function Collection({ onPick }: { onPick: (id: string) => void }) {
+  const anySample = stones.some((s) => s.isSample);
   return (
     <section className="collection">
-      <h1>Read the stone, not just the price</h1>
-      <p className="story-sub">
-        Pick a stone to see its report explained line by line, or <a href="#calculator">try the price calculator</a>.
-      </p>
-      <ul className="collection-grid">
-        {stones.map((s) => (
+      <div className="collection-head">
+        <p className="eyebrow">The collection · {String(stones.length).padStart(2, '0')} stones</p>
+        <h1>Read the stone, <em>not just the price.</em></h1>
+        <p className="collection-lede">
+          Every stone comes with its report explained line by line, the story of where it has been, and a calculator
+          that shows what each detail is worth.
+        </p>
+        {anySample && <p className="collection-note">Showing sample stones with illustrative data.</p>}
+      </div>
+
+      <ol className="collection-grid">
+        {stones.map((s, i) => (
           <li key={s.id}>
-            <button className="stone-card" onClick={() => onPick(s.id)}>
-              <span className="stone-swatch" style={{ background: s.visual.colour }} aria-hidden="true" />
-              <span className="stone-name">{s.name}</span>
-              <span className="stone-meta">{s.carats} ct · {s.fields.find((f) => /origin/i.test(f.label))?.value ?? ''}</span>
-              {s.isSample && <span className="stone-sample">Sample</span>}
+            <button className={`stone-card shape-${s.visual.shape}`} onClick={() => onPick(s.id)} style={{ ['--gem' as string]: s.visual.colour }}>
+              <span className="card-index">{String(i + 1).padStart(2, '0')}</span>
+              <span className="card-gem" aria-hidden="true"><span /></span>
+              <span className="card-body">
+                <span className="card-name">{s.name}</span>
+                <span className="card-specs">
+                  <span>{s.carats.toFixed(2)} ct</span>
+                  <span>{fieldValue(s, /origin/i)}</span>
+                  <span>{fieldValue(s, /treatment/i)}</span>
+                </span>
+              </span>
+              <span className="card-cta">Read the report <span aria-hidden="true">→</span></span>
             </button>
           </li>
         ))}
-      </ul>
-      <PriceCalculator />
+      </ol>
     </section>
   );
 }

@@ -50,6 +50,7 @@ const emerald: Stone = {
     { stage: 'Graded', place: 'Independent laboratory', detail: 'Species, filler level and origin tested.', documented: true },
     { stage: 'Offered', place: 'To you', detail: 'Report, video and this page travel with the stone.', documented: true },
   ],
+  calc: { variety: 'emerald', treatment: 'Minor filling', origin: 'Colombia' },
   price: {
     perCarat: 4200,
     currency: 'USD',
